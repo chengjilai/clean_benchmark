@@ -39,7 +39,7 @@ def write_max_sep_choices(df, csv_name, first_grad=True, use_max_grad=False, gmm
         max_sep_i = maximum_separation(dist_lst, first_grad, use_max_grad)
         for i in range(max_sep_i+1):
             EC_i = smallest_10_dist_df.index[i]
-            dist_i = smallest_10_dist_df[i]
+            dist_i = smallest_10_dist_df.iloc[i]
             if gmm != None:
                 gmm_lst = pickle.load(open(gmm, 'rb'))
                 dist_i = infer_confidence_gmm(dist_i, gmm_lst)
@@ -77,7 +77,7 @@ def write_pvalue_choices(df, csv_name, random_nk_dist_map, p_value=1e-5):
                              for rand_nk_id in random_nk_dist_map.keys()]
             rand_nk_dists = np.sort(rand_nk_dists)
             # rank dist_i among rand_nk_dists
-            dist_i = smallest_10_dist_df[i]
+            dist_i = smallest_10_dist_df.iloc[i]
             rank = np.searchsorted(rand_nk_dists, dist_i)
             if (rank <= threshold) or (i == 0):
                 dist_str = "{:.4f}".format(dist_i)
@@ -108,7 +108,7 @@ def write_random_nk_choices_prc(df, csv_name, random_nk_dist_map, p_value=1e-4,
                              for rand_nk_id in random_nk_dist_map.keys()]
             rand_nk_dists = np.sort(rand_nk_dists)
             # rank dist_i among rand_nk_dists
-            dist_i = smallest_10_dist_df[i]
+            dist_i = smallest_10_dist_df.iloc[i]
             rank = np.searchsorted(rand_nk_dists, dist_i)
             if (rank <= threshold[-1]) or (i == 0):
                 if i != 0:
@@ -134,7 +134,7 @@ def write_top_choices(df, csv_name, top=30):
         smallest_10_dist_df = df[col].nsmallest(top)
         for i in range(top):
             EC_i = smallest_10_dist_df.index[i]
-            dist_i = smallest_10_dist_df[i]
+            dist_i = smallest_10_dist_df.iloc[i]
             dist_str = "{:.4f}".format(dist_i)
             dist_lst.append(dist_i)
             ec.append('EC:' + str(EC_i) + '/' + dist_str)
@@ -316,9 +316,17 @@ def get_eval_metrics(pred_label, pred_probs, true_label, all_label):
             if label in all_label:
                 pos = label_pos_dict[label]
                 pred_m_auc[i, pos] = prob
-    pre = precision_score(true_m, pred_m, average='weighted', zero_division=0)
-    rec = recall_score(true_m, pred_m, average='weighted')
-    f1 = f1_score(true_m, pred_m, average='weighted')
-    roc = roc_auc_score(true_m, pred_m_auc, average='weighted')
+    pre_w = precision_score(true_m, pred_m, average='weighted', zero_division=0)
+    rec_w = recall_score(true_m, pred_m, average='weighted')
+    f1_w = f1_score(true_m, pred_m, average='weighted')
+    roc_w = roc_auc_score(true_m, pred_m_auc, average='weighted')
+    pre_m = precision_score(true_m, pred_m, average='micro', zero_division=0)
+    rec_m = recall_score(true_m, pred_m, average='micro')
+    f1_m = f1_score(true_m, pred_m, average='micro')
+    roc_m = roc_auc_score(true_m, pred_m_auc, average='micro')
+    pre_M = precision_score(true_m, pred_m, average='macro', zero_division=0)
+    rec_M = recall_score(true_m, pred_m, average='macro')
+    f1_M = f1_score(true_m, pred_m, average='macro')
+    roc_M = roc_auc_score(true_m, pred_m_auc, average='macro')
     acc = accuracy_score(true_m, pred_m)
-    return pre, rec, f1, roc, acc
+    return pre_w, rec_w, f1_w, roc_w, pre_m, rec_m, f1_m, roc_m, pre_M, rec_M, f1_M, roc_M, acc

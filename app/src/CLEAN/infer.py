@@ -60,14 +60,15 @@ def infer_pvalue(train_data, test_data, p_value = 1e-5, nk_random = 20,
         pred_label = get_pred_labels(out_filename, pred_type='_pvalue')
         pred_probs = get_pred_probs(out_filename, pred_type='_pvalue')
         true_label, all_label = get_true_labels('./data/' + test_data)
-        pre, rec, f1, roc, acc = get_eval_metrics(
+        pre_w, rec_w, f1_w, roc_w, pre_m, rec_m, f1_m, roc_m, pre_M, rec_M, f1_M, roc_M, acc = get_eval_metrics(
             pred_label, pred_probs, true_label, all_label)
         print(f'############ EC calling results using random '
         f'chosen {nk_random}k samples ############')
         print('-' * 75)
-        print(f'>>> total samples: {len(true_label)} | total ec: {len(all_label)} \n'
-            f'>>> precision: {pre:.3} | recall: {rec:.3}'
-            f'| F1: {f1:.3} | AUC: {roc:.3} ')
+        print(f'>>> total samples: {len(true_label)} | total ec: {len(all_label)}')
+        print(f'>>> weighted -- precision: {pre_w:.3f} | recall: {rec_w:.3f} | F1: {f1_w:.3f} | AUC: {roc_w:.3f}')
+        print(f'>>> micro    -- precision: {pre_m:.3f} | recall: {rec_m:.3f} | F1: {f1_m:.3f} | AUC: {roc_m:.3f}')
+        print(f'>>> macro    -- precision: {pre_M:.3f} | recall: {rec_M:.3f} | F1: {f1_M:.3f} | AUC: {roc_M:.3f}')
         print('-' * 75)  
     
 
@@ -117,13 +118,14 @@ def infer_maxsep(train_data, test_data, report_metrics = False,
         pred_label = get_pred_labels(out_filename, pred_type='_maxsep')
         pred_probs = get_pred_probs(out_filename, pred_type='_maxsep')
         true_label, all_label = get_true_labels('./data/' + test_data)
-        pre, rec, f1, roc, acc = get_eval_metrics(
+        pre_w, rec_w, f1_w, roc_w, pre_m, rec_m, f1_m, roc_m, pre_M, rec_M, f1_M, roc_M, acc = get_eval_metrics(
             pred_label, pred_probs, true_label, all_label)
         print("############ EC calling results using maximum separation ############")
         print('-' * 75)
-        print(f'>>> total samples: {len(true_label)} | total ec: {len(all_label)} \n'
-            f'>>> precision: {pre:.3} | recall: {rec:.3}'
-            f'| F1: {f1:.3} | AUC: {roc:.3} ')
+        print(f'>>> total samples: {len(true_label)} | total ec: {len(all_label)}')
+        print(f'>>> weighted -- precision: {pre_w:.3f} | recall: {rec_w:.3f} | F1: {f1_w:.3f} | AUC: {roc_w:.3f}')
+        print(f'>>> micro    -- precision: {pre_m:.3f} | recall: {rec_m:.3f} | F1: {f1_m:.3f} | AUC: {roc_m:.3f}')
+        print(f'>>> macro    -- precision: {pre_M:.3f} | recall: {rec_M:.3f} | F1: {f1_M:.3f} | AUC: {roc_M:.3f}')
         print('-' * 75)
 
 
@@ -174,12 +176,13 @@ def infer_maxsep(train_data, test_data, report_metrics = False,
         pred_label = get_pred_labels(out_filename, pred_type='_maxsep')
         pred_probs = get_pred_probs(out_filename, pred_type='_maxsep')
         true_label, all_label = get_true_labels('./data/' + test_data)
-        pre, rec, f1, roc, acc = get_eval_metrics(
+        pre_w, rec_w, f1_w, roc_w, pre_m, rec_m, f1_m, roc_m, pre_M, rec_M, f1_M, roc_M, acc = get_eval_metrics(
             pred_label, pred_probs, true_label, all_label)
         print("############ EC calling results using maximum separation ############")
         print('-' * 75)
-        print(f'>>> total samples: {len(true_label)} | total ec: {len(all_label)} \n'
-            f'>>> precision: {pre:.3} | recall: {rec:.3}'
-            f'| F1: {f1:.3} | AUC: {roc:.3} ')
+        print(f'>>> total samples: {len(true_label)} | total ec: {len(all_label)}')
+        print(f'>>> weighted -- precision: {pre_w:.3f} | recall: {rec_w:.3f} | F1: {f1_w:.3f} | AUC: {roc_w:.3f}')
+        print(f'>>> micro    -- precision: {pre_m:.3f} | recall: {rec_m:.3f} | F1: {f1_m:.3f} | AUC: {roc_m:.3f}')
+        print(f'>>> macro    -- precision: {pre_M:.3f} | recall: {rec_M:.3f} | F1: {f1_M:.3f} | AUC: {roc_M:.3f}')
         print('-' * 75)
 
