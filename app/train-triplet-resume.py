@@ -20,6 +20,7 @@ def parse():
     parser.add_argument('-o', '--out_dim', type=int, default=128)
     parser.add_argument('--adaptive_rate', type=int, default=100)
     parser.add_argument('--verbose', type=bool, default=False)
+    parser.add_argument('--resume', type=int, default=0)
     args = parser.parse_args()
     return args
 
@@ -61,7 +62,6 @@ def train(model, args, epoch, train_loader,
                   f'lr {lr:02.4f} | ms/batch {ms_per_batch:6.4f} | '
                   f'loss {cur_loss:5.2f}')
             start_time = time.time()
-    # record running average training loss
     return total_loss/(batch + 1)
 
 
@@ -72,7 +72,6 @@ def main():
     torch.backends.cudnn.benchmark = True
     id_ec, ec_id_dict = get_ec_id_dict('./data/' + args.training_data + '.csv')
     ec_id = {key: list(ec_id_dict[key]) for key in ec_id_dict.keys()}
-    #======================== override args ====================#
     use_cuda = torch.cuda.is_available()
     device = torch.device("cuda:0" if use_cuda else "cpu")
     dtype = torch.float32
@@ -80,43 +79,43 @@ def main():
     model_name = args.model_name
     print('==> device used:', device, '| dtype used: ',
           dtype, "\n==> args:", args)
-    #======================== ESM embedding  ===================#
-    # loading ESM embedding for dist map
- 
     esm_emb = pickle.load(
         open('./data/distance_map/' + args.training_data + '_esm.pkl',
-                'rb')).to(device=device, dtype=dtype)
+                'rb'))
+    esm_emb = esm_emb.to(device=device, dtype=dtype)
     dist_map = pickle.load(open('./data/distance_map/' + \
-        args.training_data + '.pkl', 'rb')) 
-    #======================== initialize model =================#
+        args.training_data + '.pkl', 'rb'))
     model = LayerNormNet(args.hidden_dim, args.out_dim, device, dtype)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, betas=(0.9, 0.999))
     criterion = nn.TripletMarginLoss(margin=1, reduction='mean')
     best_loss = float('inf')
+
+    start_epoch = 1
+    if args.resume > 0:
+        ckpt_path = './data/model/' + model_name + '_' + str(args.resume) + '.pth'
+        print(f'==> Resuming from checkpoint: {ckpt_path}')
+        model.load_state_dict(torch.load(ckpt_path, map_location=device))
+        start_epoch = args.resume + 1
+
     train_loader = get_dataloader(dist_map, id_ec, ec_id, args)
     print("The number of unique EC numbers: ", len(dist_map.keys()))
-    #======================== training =======-=================#
-    # training
-    for epoch in range(1, epochs + 1):
+    for epoch in range(start_epoch, epochs + 1):
         if epoch % args.adaptive_rate == 0 and epoch != epochs + 1:
             optimizer = torch.optim.Adam(
                 model.parameters(), lr=lr, betas=(0.9, 0.999))
-            # save updated model
             torch.save(model.state_dict(), './data/model/' +
                        model_name + '_' + str(epoch) + '.pth')
-            # delete last model checkpoint
-            if epoch != args.adaptive_rate:
-                os.remove('./data/model/' + model_name + '_' +
-                          str(epoch-args.adaptive_rate) + '.pth')
-            # sample new distance map
+            if epoch > args.resume and epoch != args.adaptive_rate:
+                prev = epoch - args.adaptive_rate
+                p = './data/model/' + model_name + '_' + str(prev) + '.pth'
+                if prev != args.resume and os.path.exists(p):
+                    os.remove(p)
             dist_map = get_dist_map(
                 ec_id_dict, esm_emb, device, dtype, model=model)
             train_loader = get_dataloader(dist_map, id_ec, ec_id, args)
-        # -------------------------------------------------------------------- #
         epoch_start_time = time.time()
         train_loss = train(model, args, epoch, train_loader,
                            optimizer, device, dtype, criterion)
-        # only save the current best model near the end of training
         if (train_loss < best_loss and epoch > 0.8*epochs):
             torch.save(model.state_dict(), './data/model/' + model_name + '.pth')
             best_loss = train_loss
@@ -127,11 +126,14 @@ def main():
         print(f'| end of epoch {epoch:3d} | time: {elapsed:5.2f}s | '
               f'training loss {train_loss:6.4f}')
         print('-' * 75)
-    # remove tmp save weights
-    os.remove('./data/model/' + model_name + '.pth')
-    os.remove('./data/model/' + model_name + '_' + str(epoch) + '.pth')
-    # save final weights
-    torch.save(model.state_dict(), './data/model/' + model_name + '.pth')
+    final_path = './data/model/' + model_name + '.pth'
+    if os.path.exists(final_path):
+        os.remove(final_path)
+    last_ckpt = './data/model/' + model_name + '_' + str(epochs) + '.pth'
+    if os.path.exists(last_ckpt):
+        os.remove(last_ckpt)
+    torch.save(model.state_dict(), final_path)
+    print(f'Final model saved to {final_path}')
 
 
 if __name__ == '__main__':
